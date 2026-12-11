@@ -1,3 +1,9 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1b3a33">
 <title>Juego del 24</title>
 <meta name="claude:search" content="Juego de cartas del 24 con estética arcade pixelada: fondo psicodélico en remolino, efecto de pantalla CRT y cartas grandes en el centro. Se tocan dos cartas y aparecen todas las jugadas posibles entre ellas (suma, resta, multiplicación, división, potencia, raíz, logaritmo, módulo, mcm, mcd, permutaciones y combinaciones), solo con números enteros y sin resultados en cero. El As vale 1 u 11 y J, Q y K valen 10. Se puede pedir carta hasta tener 6. Entre partidas hay 10 segundos de descanso que muestran la solución, y hay logros secretos por victorias. Parecido al 24 Game o Make 24, con look de roguelike de cartas.">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -14,6 +20,7 @@
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 [hidden]{display:none!important}
+button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
 body{background:#1b3a33;color:var(--txt);font:17px/1.4 'Pixelify Sans',ui-monospace,monospace;overflow-x:clip;min-height:100vh}
 body.gold{--r1:#b8860b;--r2:#7a5a08}
 .bg{position:fixed;inset:-50vmax;z-index:-2;background:repeating-conic-gradient(from 0deg at 50% 50%,var(--r1) 0deg 12deg,var(--r2) 12deg 24deg,#fe5f55 24deg 28deg,var(--r2) 28deg 40deg,#009dff 40deg 43deg,var(--r1) 43deg 60deg);animation:spin 90s linear infinite}
@@ -43,7 +50,8 @@ label.tog input{width:22px;height:22px;accent-color:var(--gold)}
 .slot:nth-child(1){--rot:-4deg}.slot:nth-child(2){--rot:-1.5deg}.slot:nth-child(3){--rot:1.5deg}.slot:nth-child(4){--rot:4deg}.slot:nth-child(5){--rot:-2deg}.slot:nth-child(6){--rot:3deg}
 .c{position:relative;aspect-ratio:5/7;width:100%;background:var(--card);color:var(--ink);border:4px solid var(--edge);border-radius:14px;box-shadow:0 9px 0 var(--edge);cursor:pointer;font:inherit;padding:0;transform:rotate(var(--rot));transition:transform .18s cubic-bezier(.3,1.6,.5,1);outline-offset:4px}
 .c::before{content:"";position:absolute;inset:6%;border:2px dashed #00000018;border-radius:8px;pointer-events:none}
-.c:hover{transform:translateY(-8px) rotate(0deg) scale(1.03)}
+@media(hover:hover){.c:hover{transform:translateY(-8px) rotate(0deg) scale(1.03)}.play:hover{transform:translateY(-3px)}.btn:hover{background:#3b5155}}
+.c:active{transform:scale(.96)}
 .c.sel{transform:translateY(-18px) rotate(0deg) scale(1.06);box-shadow:0 0 0 5px var(--gold),0 16px 0 var(--edge)}
 .c.red{color:#e0303a}
 .c.gone{visibility:hidden}
@@ -78,12 +86,10 @@ label.tog input{width:22px;height:22px;accent-color:var(--gold)}
 .plays .list{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
 .play{min-height:46px;padding:0 12px;border-radius:10px;border:3px solid var(--edge);background:var(--red);color:#fff;font:700 19px 'Pixelify Sans',monospace;cursor:pointer;box-shadow:0 6px 0 var(--edge),inset 0 -5px 0 #00000030;text-shadow:2px 2px 0 #00000055;white-space:nowrap;animation:in .25s backwards}
 .play.x{background:var(--blue)}
-.play:hover{transform:translateY(-3px)}
 .play:active{transform:translateY(4px);box-shadow:0 2px 0 var(--edge)}
 @keyframes in{from{transform:translateY(10px) scale(.8);opacity:0}}
 .actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:26px}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 16px;border-radius:10px;border:3px solid var(--edge);background:var(--panel2);color:var(--txt);font:500 16px 'Pixelify Sans',monospace;cursor:pointer;box-shadow:0 5px 0 var(--edge)}
-.btn:hover{background:#3b5155}
 .btn:active{transform:translateY(3px);box-shadow:0 2px 0 var(--edge)}
 #bMore{background:var(--blue)}
 .btn.main{background:#ff8f1f}
@@ -135,11 +141,16 @@ body.intro .wrap{visibility:hidden}
 @keyframes fall{to{transform:translateY(115vh) rotate(540deg)}}
 @media(max-width:600px){
 .logo{font-size:32px}.burger{width:46px;height:46px}.bar{gap:8px}.stats{flex-wrap:nowrap;gap:4px}.stat{padding:2px 5px;border-width:2px}.stat b{font-size:17px}.stat small{font-size:11px}
-.cards{--cw:min(40vw,190px);grid-template-columns:repeat(2,var(--cw));margin-top:24px}
+.cards{--cw:min(36vw,170px);grid-template-columns:repeat(2,var(--cw));margin-top:20px;gap:14px}
+.slot{--rot:0deg!important}
+.c.sel{transform:translateY(-6px) scale(1.03)}
+.wrap{padding-top:10px}.msg{margin-top:10px;font-size:17px}
 .cards.many{--cw:min(27vw,130px);grid-template-columns:repeat(3,var(--cw))}
 .play{font-size:15px;min-height:42px;padding:0 8px}.play.sym{min-width:44px;font-size:20px}.play.sym.x{font-size:15px}.opbar{gap:6px;padding:8px}.plays{min-height:110px}.mc{width:46px;font-size:19px}.mc i{font-size:14px}.op{font-size:18px}.eq{gap:5px}}
 @media(prefers-reduced-motion:reduce){.bg,.c.res,.c.won,.egg,.play,.rest .card{animation:none}.c{transition:none}.rain{display:none}}
 </style>
+</head>
+<body>
 
 <div class="bg" aria-hidden="true"></div>
 <div class="wrap">
@@ -451,3 +462,5 @@ document.body.classList.add('intro');S.resting=true;deal();S.resting=true;
 setTimeout(()=>{$('tLoad').hidden=true;$('tHome').hidden=false},1900);
 }
 </script>
+</body>
+</html>
