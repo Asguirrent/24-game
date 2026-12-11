@@ -1,0 +1,453 @@
+<title>Juego del 24</title>
+<meta name="claude:search" content="Juego de cartas del 24 con estética arcade pixelada: fondo psicodélico en remolino, efecto de pantalla CRT y cartas grandes en el centro. Se tocan dos cartas y aparecen todas las jugadas posibles entre ellas (suma, resta, multiplicación, división, potencia, raíz, logaritmo, módulo, mcm, mcd, permutaciones y combinaciones), solo con números enteros y sin resultados en cero. El As vale 1 u 11 y J, Q y K valen 10. Se puede pedir carta hasta tener 6. Entre partidas hay 10 segundos de descanso que muestran la solución, y hay logros secretos por victorias. Parecido al 24 Game o Make 24, con look de roguelike de cartas.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: juego arcade, ruidoso y brillante
+   IDEA mesa de casino psicodélica en un monitor CRT viejo, como un roguelike de cartas pixelado
+   PICTURE las cartas, grandes y en el centro de la pantalla, sobre el remolino de colores
+   COLOUR remolino verde #2b6e5a con rayos rojo #fe5f55 y azul #009dff, paneles #1e2b2d, oro #ffb84d
+   TYPE Pixelify Sans en todo
+   LAYOUT barra arriba (menú ☰ a la izquierda, marcador a la derecha), cartas al centro, jugadas debajo, acciones al final. Teléfono: cartas en 2×2 */
+:root{color-scheme:dark;--panel:#1e2b2d;--panel2:#2e3f42;--edge:#0b1213;--txt:#fff;--mute:#a9c0c3;--blue:#009dff;--red:#fe5f55;--gold:#ffb84d;--green:#35bd86;--card:#f4f1ea;--ink:#2a2a35;--r1:#2b6e5a;--r2:#1f5446}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+[hidden]{display:none!important}
+body{background:#1b3a33;color:var(--txt);font:17px/1.4 'Pixelify Sans',ui-monospace,monospace;overflow-x:clip;min-height:100vh}
+body.gold{--r1:#b8860b;--r2:#7a5a08}
+.bg{position:fixed;inset:-50vmax;z-index:-2;background:repeating-conic-gradient(from 0deg at 50% 50%,var(--r1) 0deg 12deg,var(--r2) 12deg 24deg,#fe5f55 24deg 28deg,var(--r2) 28deg 40deg,#009dff 40deg 43deg,var(--r1) 43deg 60deg);animation:spin 90s linear infinite}
+.bg::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,#1b3a3300 0,#1b3a33aa 30vmax,#0b1a17 60vmax)}
+@keyframes spin{to{transform:rotate(360deg)}}
+body::after{content:"";position:fixed;inset:0;z-index:80;pointer-events:none;background:repeating-linear-gradient(0deg,#00000022 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,transparent 60%,#000000aa 100%)}
+.wrap{max-width:1180px;margin:0 auto;padding-block:14px 32px;padding-left:max(3vw,16px,env(safe-area-inset-left,0px));padding-right:max(3vw,16px,env(safe-area-inset-right,0px))}
+.bar{display:flex;align-items:center;gap:12px;position:relative;z-index:20}
+.burger{width:52px;height:52px;border-radius:10px;border:3px solid var(--edge);background:var(--panel);box-shadow:0 5px 0 var(--edge);display:grid;place-content:center;gap:5px;cursor:pointer;padding:0}
+.burger span{display:block;width:24px;height:4px;background:#fff;border-radius:1px}
+.logo{font:700 44px/1 'Pixelify Sans',monospace;color:#fff;background:var(--red);border:3px solid var(--edge);border-radius:10px;padding:2px 12px 4px;box-shadow:0 5px 0 var(--edge);text-shadow:3px 3px 0 var(--edge)}
+.stats{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.stat{background:var(--panel);border:3px solid var(--edge);border-radius:10px;padding:4px 10px;text-align:center;box-shadow:0 4px 0 var(--edge)}
+.stat b{display:block;font:700 22px/1.1 'Pixelify Sans',monospace;font-variant-numeric:tabular-nums}
+.stat small{font-size:13px;color:var(--mute)}
+.stat.g b{color:var(--gold)}.stat.r b{color:var(--red)}.stat.b b{color:var(--blue)}.stat.gr b{color:var(--green)}
+.menu{position:absolute;top:64px;left:0;width:min(360px,calc(100vw - 32px));background:var(--panel);border:3px solid var(--edge);border-radius:12px;box-shadow:0 8px 0 var(--edge);padding:16px;display:flex;flex-direction:column;gap:12px}
+.menu h2{font-size:20px;margin:0;color:var(--gold)}
+.menu p{margin:0;color:var(--mute);font-size:15px}
+label.tog{display:flex;align-items:center;gap:10px;cursor:pointer;min-height:36px}
+label.tog input{width:22px;height:22px;accent-color:var(--gold)}
+.msg{text-align:center;min-height:30px;font-size:20px;margin-top:18px;text-shadow:2px 2px 0 var(--edge)}
+.msg.bad{color:#ffb0a8}
+.cards{--cw:clamp(120px,19vw,210px);display:grid;justify-content:center;grid-template-columns:repeat(var(--n,4),var(--cw));gap:clamp(12px,2vw,24px);margin:30px auto 10px}
+.cards.many{--cw:clamp(96px,14vw,160px)}
+.slot{display:flex;flex-direction:column;gap:10px;--rot:0deg}
+.slot:nth-child(1){--rot:-4deg}.slot:nth-child(2){--rot:-1.5deg}.slot:nth-child(3){--rot:1.5deg}.slot:nth-child(4){--rot:4deg}.slot:nth-child(5){--rot:-2deg}.slot:nth-child(6){--rot:3deg}
+.c{position:relative;aspect-ratio:5/7;width:100%;background:var(--card);color:var(--ink);border:4px solid var(--edge);border-radius:14px;box-shadow:0 9px 0 var(--edge);cursor:pointer;font:inherit;padding:0;transform:rotate(var(--rot));transition:transform .18s cubic-bezier(.3,1.6,.5,1);outline-offset:4px}
+.c::before{content:"";position:absolute;inset:6%;border:2px dashed #00000018;border-radius:8px;pointer-events:none}
+.c:hover{transform:translateY(-8px) rotate(0deg) scale(1.03)}
+.c.sel{transform:translateY(-18px) rotate(0deg) scale(1.06);box-shadow:0 0 0 5px var(--gold),0 16px 0 var(--edge)}
+.c.red{color:#e0303a}
+.c.gone{visibility:hidden}
+.c .ix{position:absolute;font:700 calc(var(--cw)*.15)/1 'Pixelify Sans',monospace;text-align:center}
+.c .tl{top:6%;left:8%}.c .br{bottom:6%;right:8%;transform:rotate(180deg)}
+.c .ix i{display:block;font-style:normal;font-size:.85em}
+.c .mid{position:absolute;inset:0;display:grid;place-items:center;font:700 calc(var(--cw)*.42)/1 'Pixelify Sans',monospace}
+.c.res{background:linear-gradient(135deg,#ff9ad5,#ffe27a 30%,#8cf5ff 55%,#c69bff 80%,#ff9ad5);background-size:300% 300%;animation:foil 4s linear infinite;color:var(--edge)}
+.c.res .mid{font-size:calc(var(--cw)*.34);text-shadow:2px 2px 0 #ffffff88}
+.c.res .tag{position:absolute;top:7%;left:6px;right:6px;text-align:center;font-size:calc(var(--cw)*.075);overflow-wrap:anywhere}
+@keyframes foil{to{background-position:300% 300%}}
+.c.won{box-shadow:0 0 0 6px var(--gold),0 0 60px var(--gold),0 9px 0 var(--edge);animation:foil 1.5s linear infinite,shake .5s}
+@keyframes shake{25%{transform:rotate(-6deg) scale(1.1)}75%{transform:rotate(6deg) scale(1.1)}}
+.ace{min-height:38px;border-radius:8px;border:3px solid var(--edge);background:var(--panel);color:var(--txt);font:500 14px 'Pixelify Sans',monospace;cursor:pointer;padding:0 4px;box-shadow:0 4px 0 var(--edge)}
+.ace b{color:var(--gold)}
+.plays{margin:14px auto 0;max-width:1100px;min-height:96px;position:relative}
+.opbar{position:absolute;bottom:0;left:50%;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;max-width:100%;width:max-content;padding:10px;background:var(--panel);border:3px solid var(--gold);border-radius:14px;box-shadow:0 0 0 3px var(--edge),0 0 30px #ffb84d66,0 8px 0 var(--edge);animation:in .2s backwards}
+.opbar::after{content:"";position:absolute;bottom:-14px;left:var(--ax,50%);margin-left:-12px;border:12px solid transparent;border-bottom:0;border-top-color:var(--gold)}
+.play.sym{min-width:56px;font-size:24px}
+.play.sym.x{font-size:18px}
+.undo{display:flex;justify-content:center;margin-top:18px}
+.undo .btn{background:var(--panel)}
+.eqs{display:flex;flex-direction:column;gap:12px;margin-top:16px;align-items:center}
+.eq{display:flex;align-items:center;gap:8px;animation:in .35s backwards}
+.mc{width:58px;aspect-ratio:5/7;background:var(--card);color:var(--ink);border:3px solid var(--edge);border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 24px/1 'Pixelify Sans',monospace;box-shadow:0 4px 0 var(--edge)}
+.mc.red{color:#e0303a}.mc i{font-style:normal;font-size:18px}.mc small{font-size:11px;margin-top:2px}
+.mc.res{background:linear-gradient(135deg,#ff9ad5,#ffe27a 40%,#8cf5ff 70%,#c69bff)}
+.mc.gold{background:var(--gold);box-shadow:0 0 0 3px #ffffff88,0 4px 0 var(--edge)}
+.op{font:700 22px 'Pixelify Sans',monospace;min-width:1.2em;text-align:center}
+.rest .expr.small{font-size:18px;padding:8px;margin-top:14px}
+.plays .hint{text-align:center;color:var(--mute)}
+.plays .list{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.play{min-height:46px;padding:0 12px;border-radius:10px;border:3px solid var(--edge);background:var(--red);color:#fff;font:700 19px 'Pixelify Sans',monospace;cursor:pointer;box-shadow:0 6px 0 var(--edge),inset 0 -5px 0 #00000030;text-shadow:2px 2px 0 #00000055;white-space:nowrap;animation:in .25s backwards}
+.play.x{background:var(--blue)}
+.play:hover{transform:translateY(-3px)}
+.play:active{transform:translateY(4px);box-shadow:0 2px 0 var(--edge)}
+@keyframes in{from{transform:translateY(10px) scale(.8);opacity:0}}
+.actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:26px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 16px;border-radius:10px;border:3px solid var(--edge);background:var(--panel2);color:var(--txt);font:500 16px 'Pixelify Sans',monospace;cursor:pointer;box-shadow:0 5px 0 var(--edge)}
+.btn:hover{background:#3b5155}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 var(--edge)}
+#bMore{background:var(--blue)}
+.btn.main{background:#ff8f1f}
+.btn:disabled{opacity:.4;cursor:default;transform:none}
+.trail{text-align:center;color:var(--mute);margin-top:18px;font-size:16px;overflow-wrap:anywhere}
+.trail b{color:var(--txt);font-weight:500}
+.rest{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:#0b1213cc;padding:20px;overflow-y:auto}
+.rest .card{position:relative;width:min(560px,100%);background:var(--panel);border:4px solid var(--edge);border-radius:16px;box-shadow:0 10px 0 var(--edge);padding:24px;text-align:center;animation:pop .45s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{from{transform:scale(.6)}}
+.rest h2{font:700 clamp(44px,10vw,72px)/1 'Pixelify Sans',monospace;margin:0;color:var(--gold);text-shadow:4px 4px 0 var(--edge)}
+.rest h2.lose{color:var(--blue);font-size:clamp(30px,7vw,44px)}
+.rest .sub{color:var(--mute);margin:6px 0 14px}
+.rest .expr{background:var(--card);color:var(--ink);border:3px solid var(--edge);border-radius:10px;padding:14px;font:700 clamp(20px,4.6vw,30px)/1.25 'Pixelify Sans',monospace;overflow-wrap:anywhere}
+.rest ol{text-align:left;display:inline-block;margin:14px 0 0;padding-left:28px;color:var(--mute)}
+.egg{margin-top:14px;background:var(--gold);color:var(--edge);border:3px solid var(--edge);border-radius:10px;padding:8px 12px;font-weight:700;animation:wob 1s ease-in-out infinite}
+@keyframes wob{50%{transform:rotate(-2deg) scale(1.03)}}
+.count{display:flex;align-items:center;gap:12px;margin-top:18px}
+.count .track{flex:1;height:14px;background:var(--panel2);border:3px solid var(--edge);border-radius:8px;overflow:hidden}
+.count .fill{height:100%;background:var(--green);transform-origin:left;animation:drain 10s linear forwards}
+@keyframes drain{to{transform:scaleX(0)}}
+.count b{font:700 26px 'Pixelify Sans',monospace;width:2ch}
+body.intro .wrap{visibility:hidden}
+.title{position:fixed;inset:0;z-index:70;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,#0b1a1700,#0b1213cc);padding:20px;overflow-y:auto}
+.tbox{width:min(520px,100%);display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center}
+.big{font:700 clamp(110px,26vw,190px)/.9 'Pixelify Sans',monospace;color:#fff;background:var(--red);border:5px solid var(--edge);border-radius:20px;padding:6px 28px 14px;box-shadow:0 12px 0 var(--edge);text-shadow:8px 8px 0 var(--edge);animation:bob 2.4s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-8px) rotate(-2deg)}}
+.tag2{color:var(--mute);font-size:18px;margin:0}
+.deco{display:flex;justify-content:center;margin:4px 0 6px}
+.deco .mc{width:64px;font-size:26px;margin:0 -6px;animation:deal .5s backwards}
+.deco .mc:nth-child(1){transform:rotate(-14deg) translateY(10px)}.deco .mc:nth-child(2){transform:rotate(-5deg)}.deco .mc:nth-child(3){transform:rotate(5deg)}.deco .mc:nth-child(4){transform:rotate(14deg) translateY(10px)}
+@keyframes deal{from{transform:translateY(-120px) rotate(40deg);opacity:0}}
+.tbtns{display:flex;flex-direction:column;gap:12px;width:min(300px,100%)}
+.tbtns .btn{min-height:58px;font-size:22px;font-weight:700}
+#goPlay{background:var(--green);color:var(--edge)}
+.tri{display:inline-block;width:0;height:0;border-top:10px solid transparent;border-bottom:10px solid transparent;border-left:16px solid currentColor;margin-right:12px}
+.tpanel .eqs{margin-top:4px}
+#goRules{background:var(--blue)}
+#goOpts{background:var(--red)}
+.tpanel{width:100%;background:var(--panel);border:3px solid var(--edge);border-radius:14px;box-shadow:0 8px 0 var(--edge);padding:18px;text-align:left;display:flex;flex-direction:column;gap:10px}
+.tpanel h2{margin:0;color:var(--gold);font-size:24px}
+.tpanel p,.tpanel li{color:var(--mute);margin:0}
+.tpanel ul{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px}
+.tpanel .btn{align-self:center;margin-top:6px}
+.loadbar{width:min(320px,80vw);height:22px;background:var(--panel);border:3px solid var(--edge);border-radius:10px;overflow:hidden;box-shadow:0 5px 0 var(--edge)}
+.loadbar div{height:100%;background:repeating-linear-gradient(90deg,var(--gold) 0 14px,#ff8f1f 14px 28px);transform-origin:left;animation:loadf 1.8s steps(12) forwards}
+@keyframes loadf{from{transform:scaleX(0)}}
+.rain{position:fixed;inset:0;pointer-events:none;z-index:61;overflow:hidden}
+.rain span{position:absolute;top:-60px;font:700 40px 'Pixelify Sans',monospace;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(115vh) rotate(540deg)}}
+@media(max-width:600px){
+.logo{font-size:32px}.burger{width:46px;height:46px}.bar{gap:8px}.stats{flex-wrap:nowrap;gap:4px}.stat{padding:2px 5px;border-width:2px}.stat b{font-size:17px}.stat small{font-size:11px}
+.cards{--cw:min(40vw,190px);grid-template-columns:repeat(2,var(--cw));margin-top:24px}
+.cards.many{--cw:min(27vw,130px);grid-template-columns:repeat(3,var(--cw))}
+.play{font-size:15px;min-height:42px;padding:0 8px}.play.sym{min-width:44px;font-size:20px}.play.sym.x{font-size:15px}.opbar{gap:6px;padding:8px}.plays{min-height:110px}.mc{width:46px;font-size:19px}.mc i{font-size:14px}.op{font-size:18px}.eq{gap:5px}}
+@media(prefers-reduced-motion:reduce){.bg,.c.res,.c.won,.egg,.play,.rest .card{animation:none}.c{transition:none}.rain{display:none}}
+</style>
+
+<div class="bg" aria-hidden="true"></div>
+<div class="wrap">
+  <div class="bar">
+    <button class="burger" id="menuBtn" aria-expanded="false" aria-controls="menu" aria-label="Abrir menú"><span></span><span></span><span></span></button>
+    <div class="logo">24</div>
+    <div class="stats">
+      <div class="stat g"><b id="sSolved">0</b><small>ganadas</small></div>
+      <div class="stat r"><b id="sStreak">0</b><small>racha</small></div>
+      <div class="stat b"><b id="sTime">0:00</b><small>tiempo</small></div>
+      <div class="stat gr"><b id="sLeft">4/6</b><small>cartas</small></div>
+    </div>
+    <div class="menu" id="menu" hidden>
+      <button class="btn" id="bHome">Menú principal</button>
+      <h2>Opciones de juego</h2>
+      <label class="tog"><input type="checkbox" id="ext" checked> Operaciones extendidas</label>
+      <label class="tog"><input type="checkbox" id="neg"> Permitir números negativos</label>
+      <h2>Reglas</h2>
+      <p>Toca dos cartas y escoge una de las operaciones que aparecen encima; el resultado solo se ve cuando la haces. Con los negativos apagados, la resta siempre es la mayor menos la menor. En las demás, cuenta primero la carta que tocaste primero, y si ese orden no se puede pero al revés sí, el juego la voltea solo. Hay que usar todas las cartas de la mesa, cada una una sola vez, hasta que quede una que valga 24.</p>
+      <p>El As vale 1 u 11 (botón debajo de la carta); J, Q y K valen 10. Solo números enteros, y ninguna jugada puede dar 0.</p>
+      <p>Puedes pedir carta hasta tener 6. Si ya se podía con menos, el juego te avisa.</p>
+      <p>Extendidas: potencia, raíz (8 y 3 es la raíz cúbica de 8), logaritmo (100 y 10 es el logaritmo de 100 en base 10, que da 2), módulo, mcm, mcd, permutaciones P(n,r) y combinaciones C(n,r).</p>
+      <p>Hay logros secretos escondidos en tus victorias.</p>
+    </div>
+  </div>
+
+  <div class="msg" id="msg">Toca dos cartas.</div>
+  <div class="plays" id="plays"></div>
+  <div class="cards" id="cards"></div>
+  <div class="undo"><button class="btn" id="bUndo">↶ Deshacer (Ctrl+Z)</button></div>
+  <div class="actions">
+    <button class="btn" id="bReset">Reiniciar</button>
+    <button class="btn" id="bHint">Pista</button>
+    <button class="btn" id="bMore">+ Pedir carta</button>
+    <button class="btn main" id="bNew">Rendirse / nueva mano</button>
+  </div>
+  <div class="trail" id="trail"></div>
+</div>
+
+<div class="title" id="title">
+  <div class="tbox" id="tLoad">
+    <div class="big">24</div>
+    <p class="tag2" id="loadTxt">Barajando las cartas...</p>
+    <div class="loadbar"><div></div></div>
+  </div>
+  <div class="tbox" id="tHome" hidden>
+    <div class="big">24</div>
+    <div class="deco"><span class="mc"><b>8</b><i>♠</i></span><span class="mc red" style="animation-delay:.1s"><b>3</b><i>♥</i></span><span class="mc" style="animation-delay:.2s"><b>A</b><i>♣</i></span><span class="mc red" style="animation-delay:.3s"><b>K</b><i>♦</i></span></div>
+    <p class="tag2">Haz 24 con todas las cartas</p>
+    <div class="tbtns" id="tBtns">
+      <button class="btn" id="goPlay"><span class="tri" aria-hidden="true"></span>Jugar</button>
+      <button class="btn" id="goRules">Reglas</button>
+      <button class="btn" id="goOpts">Opciones</button>
+    </div>
+    <div class="tpanel" id="pRules" hidden>
+      <h2>Reglas</h2>
+      <ul>
+        <li>Se juega con una baraja de póker de 52 cartas, sin jokers. Salen 4 cartas a la vez.</li>
+        <li>Tienes que llegar a 24 combinando las cartas con operaciones binarias: tomas dos cartas, haces una operación y quedan convertidas en una sola carta con el resultado.</li>
+        <li>Hay que usar todas las cartas de la mesa, cada una una sola vez, hasta que quede una que valga 24.</li>
+        <li>El As vale 1 u 11 (tú escoges). J, Q y K valen 10.</li>
+        <li>Solo números enteros, y ninguna operación puede dar 0.</li>
+        <li>Si con las cartas no se puede, pide otra carta, hasta tener 6. Si ya se podía con menos, el juego te avisa.</li>
+        <li>Entre partida y partida hay 10 segundos de descanso con la solución. Y hay logros secretos escondidos en tus victorias.</li>
+      </ul>
+      <h2>Ejemplo</h2>
+      <p>Salen un 8, un 5 y dos Ases:</p>
+      <div class="eqs">
+        <div class="eq"><span class="mc"><b>A</b><i>♠</i><small>=1</small></span><span class="op">+</span><span class="mc red"><b>A</b><i>♥</i><small>=1</small></span><span class="op">=</span><span class="mc res"><b>2</b></span></div>
+        <div class="eq" style="animation-delay:.25s"><span class="mc"><b>5</b><i>♣</i></span><span class="op">−</span><span class="mc res"><b>2</b></span><span class="op">=</span><span class="mc res"><b>3</b></span></div>
+        <div class="eq" style="animation-delay:.5s"><span class="mc red"><b>8</b><i>♦</i></span><span class="op">×</span><span class="mc res"><b>3</b></span><span class="op">=</span><span class="mc res gold"><b>24</b></span></div>
+      </div>
+      <p>Usaste las cuatro cartas y llegaste a 24: ¡ganaste!</p>
+      <button class="btn" data-back>← Volver</button>
+    </div>
+    <div class="tpanel" id="pOpts" hidden>
+      <h2>Opciones</h2>
+      <label class="tog"><input type="checkbox" id="ext2" checked> Operaciones extendidas</label>
+      <p>Suma, resta, multiplicación y división siempre están. Las extendidas agregan potencia, raíz, logaritmo, módulo, mcm, mcd, permutaciones y combinaciones.</p>
+      <label class="tog"><input type="checkbox" id="neg2"> Permitir números negativos</label>
+      <p>Apagado, la resta siempre es la carta mayor menos la menor.</p>
+      <button class="btn" data-back>← Volver</button>
+    </div>
+  </div>
+</div>
+<div class="rest" id="rest" hidden></div>
+<div class="rain" id="rain"></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const gcd=(a,b)=>{a=Math.abs(a);b=Math.abs(b);while(b){[a,b]=[b,a%b]}return a};
+const F=(n,d=1)=>{if(d<0){n=-n;d=-d}const g=gcd(n,d)||1;return{n:n/g,d:d/g}};
+const isInt=x=>x.d===1;
+const fmt=x=>x.d===1?String(x.n):x.n+'/'+x.d;
+const fact=(n)=>{let r=1;for(let i=2;i<=n;i++)r*=i;return r};
+const BIG=1e6;
+const OPS={
+  '+':{f:(a,b)=>F(a.n*b.d+b.n*a.d,a.d*b.d),s:(a,b)=>a+' + '+b},
+  '-':{f:(a,b)=>F(a.n*b.d-b.n*a.d,a.d*b.d),s:(a,b)=>a+' − '+b},
+  '*':{f:(a,b)=>F(a.n*b.n,a.d*b.d),s:(a,b)=>a+' × '+b},
+  '/':{f:(a,b)=>b.n===0?null:F(a.n*b.d,a.d*b.n),s:(a,b)=>a+' ÷ '+b},
+  '^':{ext:1,f:(a,b)=>{if(!isInt(b)||b.n<0||b.n>12)return null;const n=a.n**b.n,d=a.d**b.n;return Math.abs(n)>BIG||d>BIG?null:F(n,d)},s:(a,b)=>a+'^'+b},
+  'root':{ext:1,f:(a,b)=>{if(!isInt(a)||!isInt(b)||b.n<2||b.n>20)return null;const neg=a.n<0;if(neg&&b.n%2===0)return null;const x=Math.abs(a.n),g=Math.round(x**(1/b.n));for(const c of [g-1,g,g+1])if(c>=0&&c**b.n===x)return F(neg?-c:c);return null},s:(a,b)=>b==='2'?'√'+a:b+'√'+a},
+  'log':{ext:1,f:(a,b)=>{if(!isInt(a)||!isInt(b)||b.n<2||a.n<1)return null;let k=0,x=1;while(x<a.n){x*=b.n;k++}return x===a.n?F(k):null},s:(a,b)=>'log'+b+'('+a+')'},
+  'mod':{ext:1,f:(a,b)=>!isInt(a)||!isInt(b)||b.n<=0?null:F(((a.n%b.n)+b.n)%b.n),s:(a,b)=>a+' mod '+b},
+  'mcm':{ext:1,f:(a,b)=>!isInt(a)||!isInt(b)||a.n<=0||b.n<=0?null:F(a.n*b.n/gcd(a.n,b.n)),s:(a,b)=>'mcm('+a+','+b+')'},
+  'mcd':{ext:1,f:(a,b)=>!isInt(a)||!isInt(b)||a.n<=0||b.n<=0?null:F(gcd(a.n,b.n)),s:(a,b)=>'mcd('+a+','+b+')'},
+  'P':{ext:1,f:(a,b)=>!isInt(a)||!isInt(b)||b.n<0||a.n<b.n||a.n>20?null:F(fact(a.n)/fact(a.n-b.n)),s:(a,b)=>'P('+a+','+b+')'},
+  'C':{ext:1,f:(a,b)=>!isInt(a)||!isInt(b)||b.n<0||a.n<b.n||a.n>20?null:F(Math.round(fact(a.n)/fact(b.n)/fact(a.n-b.n))),s:(a,b)=>'C('+a+','+b+')'}
+};
+const COMM=['+','*','mcm','mcd'];
+const SYM={'+':'+','-':'−','*':'×','/':'÷','^':'^','root':'√','log':'log','mod':'mod','mcm':'mcm','mcd':'mcd','P':'P','C':'C'};
+const opList=ext=>Object.keys(OPS).filter(k=>ext||!OPS[k].ext);
+const paren=(e,k)=>(['+','-','*','/','^','mod','root'].includes(k)&&!/^\d+$/.test(e))?'('+e+')':e;
+const ok=r=>r&&r.d===1&&r.n!==0&&(S.neg||r.n>0);
+
+function solve(items,ext,memo=new Map()){
+  if(items.length===1)return items[0].v.n===24&&items[0].v.d===1?{expr:items[0].e,steps:[],objs:[]}:null;
+  const key=items.map(x=>fmt(x.v)).sort().join(',');
+  if(memo.has(key))return null;
+  for(let i=0;i<items.length;i++)for(let j=0;j<items.length;j++){
+    if(i===j)continue;
+    const A=items[i],B=items[j],rest=items.filter((_,k)=>k!==i&&k!==j);
+    for(const k of opList(ext)){
+      if(COMM.includes(k)&&i>j)continue;
+      const r=OPS[k].f(A.v,B.v);if(!ok(r))continue;
+      const sub=solve([...rest,{v:r,e:OPS[k].s(paren(A.e,k),paren(B.e,k))}],ext,memo);
+      if(sub)return{expr:sub.expr,steps:[OPS[k].s(fmt(A.v),fmt(B.v))+' = '+fmt(r),...sub.steps],objs:[{X:A,Y:B,k,r},...sub.objs]};
+    }
+  }
+  memo.set(key,1);return null;
+}
+function solveAny(items,ext){
+  const idx=items.map((x,i)=>x.ace?i:-1).filter(i=>i>=0);
+  for(let m=0;m<(1<<idx.length);m++){
+    const it=items.map(x=>({...x}));
+    idx.forEach((i,b)=>{const v=(m>>b)&1?11:1;it[i].v=F(v);it[i].e=String(v)});
+    const s=solve(it,ext);if(s)return s;
+  }
+  return null;
+}
+const best=I=>solveAny(I,false)||(S.ext&&solveAny(I,true));
+
+const SUITS=[['♠',0],['♥',1],['♦',1],['♣',0]];
+const RANK=r=>({1:'A',11:'J',12:'Q',13:'K'})[r]||String(r);
+const val=c=>Math.min(c.r,10);
+const EGGS={3:'Logro secreto: calentando motores',7:'Logro secreto: siete de la suerte',12:'Logro secreto: una docena perfecta',24:'¡LOGRO SECRETO! 24 victorias: eres el 24 del 24. Modo dorado activado.'};
+let S={hand:[],items:[],hist:[],pick:[],solved:0,streak:0,start:Date.now(),done:false,usedHelp:false,ext:true,neg:false,resting:false};
+let uid=0,restTimer=null;
+
+function draw(){return S.deck.splice(Math.floor(Math.random()*S.deck.length),1)[0]}
+const handItems=()=>S.hand.map(c=>({v:F(val(c)),e:String(val(c)),ace:c.r===1,card:c}));
+const handSolvable=()=>!!best(handItems());
+function deal(){
+  S.deck=[];for(let s=0;s<4;s++)for(let r=1;r<=13;r++)S.deck.push({r,s});
+  S.hand=[];for(let i=0;i<4;i++)S.hand.push(draw());
+  S.start=Date.now();S.usedHelp=false;resetHand();
+}
+function resetHand(){
+  S.items=S.hand.map((c,i)=>({id:++uid,slot:i,v:F(val(c)),card:c}));
+  S.hist=[];S.pick=[];S.done=false;say('Toca dos cartas.');render();
+}
+function say(t,cls=''){const m=$('msg');m.textContent=t;m.className='msg '+cls}
+const ex=it=>it.card?fmt(it.v):it.e;
+
+const NAME={'+':'suma','-':'resta','*':'multiplicación','/':'división','^':'potencia','root':'raíz','log':'logaritmo','mod':'módulo','mcm':'mínimo común múltiplo','mcd':'máximo común divisor','P':'permutación','C':'combinación'};
+function place(){
+  const bar=$('opbar');if(!bar)return;
+  const P=$('plays').getBoundingClientRect(),xs=S.pick.map(id=>{const r=document.querySelector(`.c[data-id="${id}"]`).getBoundingClientRect();return r.left+r.width/2});
+  const mid=(xs[0]+xs[1])/2-P.left,w=bar.offsetWidth,left=Math.max(0,Math.min(P.width-w,mid-w/2));
+  bar.style.left=left+'px';bar.style.setProperty('--ax',Math.max(20,Math.min(w-20,mid-left))+'px');
+}
+addEventListener('resize',place);
+function render(){
+  const slots=S.hand.map((_,i)=>S.items.find(x=>x.slot===i));
+  const cards=$('cards');cards.style.setProperty('--n',S.hand.length);cards.classList.toggle('many',S.hand.length>4);
+  cards.innerHTML=slots.map(it=>{
+    if(!it)return '<div class="slot"><button class="c gone" tabindex="-1" aria-hidden="true"></button></div>';
+    const sel=S.pick.includes(it.id)?' sel':'',won=S.done?' won':'';
+    if(it.card){const[sym,red]=SUITS[it.card.s],rk=RANK(it.card.r),isAce=it.card.r===1;
+      return `<div class="slot"><button class="c${red?' red':''}${sel}${won}" data-id="${it.id}" aria-label="${rk} ${sym}, vale ${fmt(it.v)}"><span class="ix tl">${rk}<i>${sym}</i></span><span class="mid">${isAce?fmt(it.v):it.card.r>10?rk:sym}</span><span class="ix br">${rk}<i>${sym}</i></span></button>${isAce?`<button class="ace" data-ace="${it.id}">As vale <b>${fmt(it.v)}</b> · cambiar</button>`:''}</div>`}
+    return `<div class="slot"><button class="c res${sel}${won}" data-id="${it.id}" aria-label="Resultado ${fmt(it.v)}"><span class="tag">${esc(it.lbl)}</span><span class="mid">${fmt(it.v)}</span></button></div>`;
+  }).join('');
+  const P=$('plays');
+  if(S.pick.length===2&&!S.done){
+    P.innerHTML='<div class="opbar" id="opbar">'+opList(S.ext).map(k=>`<button class="play sym${OPS[k].ext?' x':''}" data-k="${k}" aria-label="${NAME[k]}">${SYM[k]}</button>`).join('')+'</div>';
+    requestAnimationFrame(place);
+  }else P.innerHTML='';
+  $('trail').innerHTML=S.hist.length?'Tus pasos: '+S.hist.map(h=>`<b>${esc(h.txt)}</b>`).join(' · '):'';
+  $('bUndo').disabled=!S.hist.length||S.done;$('bMore').disabled=S.done||S.hand.length>=6;
+  $('sSolved').textContent=S.solved;$('sStreak').textContent=S.streak;$('sLeft').textContent=S.hand.length+'/6';
+}
+
+$('cards').addEventListener('click',e=>{
+  if(S.done)return;
+  const ab=e.target.closest('[data-ace]');
+  if(ab){const it=S.items.find(x=>x.id===+ab.dataset.ace);if(it){it.v=F(it.v.n===1?11:1);say('El As ahora vale '+it.v.n+'.')}render();return}
+  const b=e.target.closest('[data-id]');if(!b)return;
+  const id=+b.dataset.id;
+  if(S.pick.includes(id))S.pick=S.pick.filter(x=>x!==id);
+  else if(S.pick.length<2)S.pick.push(id);else S.pick[1]=id;
+  say(S.pick.length===2?'Escoge una operación.':S.pick.length?'Ahora la segunda carta.':'Toca dos cartas.');render();
+});
+$('plays').addEventListener('click',e=>{
+  const b=e.target.closest('[data-k]');if(!b||S.done||S.pick.length<2)return;
+  const [A,B]=S.pick.map(id=>S.items.find(x=>x.id===id)),k=b.dataset.k;
+  let X=A,Y=B;
+  if(k==='-'&&!S.neg){if(A.v.n*B.v.d<B.v.n*A.v.d){X=B;Y=A}}
+  else if(!COMM.includes(k)&&!ok(OPS[k].f(A.v,B.v))&&ok(OPS[k].f(B.v,A.v))){X=B;Y=A}
+  const r=OPS[k].f(X.v,Y.v);
+  if(!r){say(k==='root'?'No, querido: solo números enteros. Esa raíz no da exacta.':k==='log'?'No, querido: solo números enteros. Ese logaritmo no da exacto.':'Esa operación no se puede con esos números.','bad');return}
+  if(r.d!==1){say('No, querido: solo números enteros. '+fmt(X.v)+' entre '+fmt(Y.v)+' no da exacto.','bad');return}
+  if(r.n===0){say('No vale sacar 0: sería botar dos cartas por nada.','bad');return}
+  if(!S.neg&&r.n<0){say('Eso da negativo. Los negativos están apagados (menú ☰).','bad');return}
+  const lbl=OPS[k].s(fmt(X.v),fmt(Y.v))+' = '+fmt(r);
+  S.hist.push({items:S.items.map(x=>({...x})),txt:lbl,X:{...X},Y:{...Y},k,r});
+  S.items=S.items.filter(x=>x!==X&&x!==Y);
+  S.items.push({id:++uid,slot:Math.min(X.slot,Y.slot),v:r,lbl:OPS[k].s(fmt(X.v),fmt(Y.v)),e:OPS[k].s(paren(ex(X),k),paren(ex(Y),k))});
+  S.pick=[];
+  if(S.items.length===1){
+    if(r.n===24){win();return}
+    say('Te dio '+fmt(r)+', no 24. Deshaz o reinicia.','bad');
+  }else say(lbl+'. Sigue con otras dos.');
+  render();
+});
+function win(){
+  S.done=true;S.solved++;S.streak=S.usedHelp?0:S.streak+1;
+  const t=Math.round((Date.now()-S.start)/1000);
+  say('¡24!');render();
+  const eggs=[];
+  if(EGGS[S.solved])eggs.push(EGGS[S.solved]);
+  if(t<10&&!S.usedHelp)eggs.push('Logro secreto: ¡relámpago! Menos de 10 segundos.');
+  if(S.streak===5)eggs.push('Logro secreto: racha de 5 sin ayudas.');
+  if(S.solved===24){document.body.classList.add('gold');rain(70)}else if(eggs.length)rain(24);
+  setTimeout(()=>rest(true,S.items[0].e,S.hist.slice(),'En '+Math.floor(t/60)+':'+String(t%60).padStart(2,'0'),eggs),900);
+}
+function rest(won,expr,steps,sub,eggs=[]){
+  S.resting=true;const R=$('rest');
+  R.innerHTML=`<div class="card" role="dialog" aria-label="Descanso entre partidas">
+    <h2 class="${won?'':'lose'}">${won?'¡24!':steps.length?'Así se podía':'Sin solución'}</h2>
+    <div class="sub">${esc(sub)}</div>
+    <div class="expr${won?' small':''}">${esc(expr)}${won?' = 24':''}</div>
+    ${steps.length&&typeof steps[0]==='object'?'<div class="eqs">'+steps.map((h,i)=>`<div class="eq" style="animation-delay:${i*0.25}s">${mini(h.X)}<span class="op">${esc(SYM[h.k])}</span>${mini(h.Y)}<span class="op">=</span><span class="mc res${i===steps.length-1?' gold':''}"><b>${fmt(h.r)}</b></span></div>`).join('')+'</div>':steps.length?'<ol>'+steps.map(s=>`<li>${esc(s)}</li>`).join('')+'</ol>':''}
+    ${eggs.map(g=>`<div class="egg">${esc(g)}</div>`).join('')}
+    <div class="count"><div class="track"><div class="fill"></div></div><b id="cd">10</b><button class="btn main" id="goNow">Seguir ya</button></div>
+  </div>`;
+  R.hidden=false;let n=10;
+  clearInterval(restTimer);
+  restTimer=setInterval(()=>{n--;const c=$('cd');if(c)c.textContent=n;if(n<=0)endRest()},1000);
+  $('goNow').onclick=endRest;
+}
+function mini(it){
+  if(!it.card)return `<span class="mc res"><b>${fmt(it.v)}</b></span>`;
+  const[sym,red]=SUITS[it.card.s],r=it.card.r;
+  return `<span class="mc${red?' red':''}"><b>${RANK(r)}</b><i>${sym}</i>${r===1||r>10?`<small>=${fmt(it.v)}</small>`:''}</span>`;
+}
+function endRest(){clearInterval(restTimer);$('rest').hidden=true;S.resting=false;deal()}
+function rain(n){
+  const R=$('rain');let s=Date.now()%2147483647||7;const rnd=()=>(s=s*16807%2147483647)/2147483647;
+  R.innerHTML=Array.from({length:n},()=>{const[sym,red]=SUITS[Math.floor(rnd()*4)];return `<span style="left:${(rnd()*100).toFixed(1)}%;color:${red?'#fe5f55':'#fff'};animation-duration:${(2+rnd()*2.5).toFixed(2)}s;animation-delay:${(rnd()*1.5).toFixed(2)}s">${rnd()<.25?'24':sym}</span>`}).join('');
+  setTimeout(()=>R.innerHTML='',5000);
+}
+$('bUndo').onclick=()=>{const h=S.hist.pop();if(!h)return;S.items=h.items;S.pick=[];say('Paso deshecho.');render()};
+$('bReset').onclick=resetHand;
+$('bNew').onclick=()=>{
+  if(S.done)return;
+  const s=best(handItems());
+  if(s)S.streak=0;
+  rest(false,s?s.expr+' = 24':'Esta mano no tenía solución.',s?s.objs:[],s?'Nueva mano en 10 segundos':'No pierdes la racha.');
+};
+$('bMore').onclick=()=>{
+  if(S.done)return;
+  if(S.hand.length>=6){say('Ya tienes 6 cartas, que es el máximo.','bad');return}
+  const before=S.hand.length,could=handSolvable();
+  S.hand.push(draw());resetHand();
+  const can=handSolvable();
+  if(could)say('Ahí va tu carta, pero ojo: con '+before+' cartas ya se podía llegar a 24.'+(can?'':' Y con esta nueva ya no sale.'),'bad');
+  else if(can)say('Te llegó otra carta. Ahora sí se puede llegar a 24.');
+  else if(S.hand.length>=6)say('Ni con 6 cartas sale 24. Toca nueva mano (no pierdes la racha).','bad');
+  else say('Te llegó otra carta, pero todavía no sale 24. Puedes pedir otra.','bad');
+};
+$('bHint').onclick=()=>{
+  if(S.done)return;S.usedHelp=true;
+  const s=best(S.items.map(x=>({v:x.v,e:fmt(x.v),ace:!!(x.card&&x.card.r===1)})));
+  if(!s){
+    if(handSolvable())say('Por este camino no sale 24. Deshaz un paso.','bad');
+    else say(S.hand.length<6?'Pista: con estas cartas no se puede llegar a 24. Pide otra carta.':'Ni con 6 cartas sale 24. Toca nueva mano (no pierdes la racha).','bad');
+  }
+  else say('Pista: prueba '+s.steps[0]);
+};
+const menu=$('menu'),mb=$('menuBtn');
+const setMenu=o=>{menu.hidden=!o;mb.setAttribute('aria-expanded',o)};
+mb.onclick=e=>{e.stopPropagation();setMenu(menu.hidden)};
+document.addEventListener('click',e=>{if(!menu.hidden&&!menu.contains(e.target))setMenu(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')setMenu(false);if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!S.done&&!S.resting){e.preventDefault();$('bUndo').click()}});
+const setExt=v=>{S.ext=v;$('ext').checked=$('ext2').checked=v;render()};
+const setNeg=v=>{S.neg=v;$('neg').checked=$('neg2').checked=v;render()};
+$('ext').onchange=e=>setExt(e.target.checked);$('ext2').onchange=e=>setExt(e.target.checked);
+$('neg').onchange=e=>{setNeg(e.target.checked);say(S.neg?'Ahora se permiten números negativos.':'Negativos apagados.')};$('neg2').onchange=e=>setNeg(e.target.checked);
+const showPanel=id=>{$('tBtns').hidden=!!id;$('pRules').hidden=id!=='pRules';$('pOpts').hidden=id!=='pOpts'};
+$('goRules').onclick=()=>showPanel('pRules');$('goOpts').onclick=()=>showPanel('pOpts');
+document.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>showPanel(null));
+$('goPlay').onclick=()=>{$('title').hidden=true;document.body.classList.remove('intro');S.resting=false;deal()};
+$('bHome').onclick=()=>{setMenu(false);clearInterval(restTimer);$('rest').hidden=true;S.resting=true;showPanel(null);$('tLoad').hidden=true;$('tHome').hidden=false;$('title').hidden=false;document.body.classList.add('intro')};
+setInterval(()=>{if(S.done||S.resting)return;const t=Math.floor((Date.now()-S.start)/1000);$('sTime').textContent=Math.floor(t/60)+':'+String(t%60).padStart(2,'0')},500);
+document.body.classList.add('intro');S.resting=true;deal();S.resting=true;
+setTimeout(()=>{$('tLoad').hidden=true;$('tHome').hidden=false},1900);
+}
+</script>
