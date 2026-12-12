@@ -129,6 +129,26 @@ body.intro .wrap{visibility:hidden}
 .tpanel .eqs{margin-top:4px}
 #goRules{background:var(--blue)}
 #goOpts{background:var(--red)}
+#goHist{background:#9b5de5}
+#tHome.open .deco,#tHome.open .tag2{display:none}
+#tHome.open .big{font-size:56px;padding:2px 16px 8px;box-shadow:0 6px 0 var(--edge);text-shadow:4px 4px 0 var(--edge)}
+.hsum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.hsum div{background:var(--panel2);border-radius:10px;padding:6px 4px;text-align:center}
+.hsum b{display:block;font:700 22px/1.2 'Num24','Pixelify Sans',monospace;color:var(--gold)}
+.hsum small{font-size:12px;color:var(--mute)}
+.hlist{display:flex;flex-direction:column;gap:10px;max-height:50vh;overflow-y:auto;padding-right:4px}
+.hrow{background:var(--panel2);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px}
+.htop{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px;color:var(--mute)}
+.htop .tm{margin-left:auto;color:var(--txt)}
+.badge{padding:2px 8px;border-radius:6px;font-weight:700;color:#fff}
+.badge.win{background:var(--green);color:var(--edge)}.badge.lose{background:var(--red)}.badge.none{background:var(--blue)}
+.hcards{display:flex;gap:5px;flex-wrap:wrap}
+.hcards .mc{width:34px;font-size:15px;border-width:2px;border-radius:6px;box-shadow:0 2px 0 var(--edge)}
+.hcards .mc i{font-size:11px}
+.hcards .mc small{display:none}
+.hexpr{font-size:14px;overflow-wrap:anywhere}
+.hempty{color:var(--mute);text-align:center;padding:16px 0}
+#hClear{background:var(--panel2);font-size:14px;min-height:38px}
 .tpanel{width:100%;background:var(--panel);border:3px solid var(--edge);border-radius:14px;box-shadow:0 8px 0 var(--edge);padding:18px;text-align:left;display:flex;flex-direction:column;gap:10px}
 .tpanel h2{margin:0;color:var(--gold);font-size:24px}
 .tpanel p,.tpanel li{color:var(--mute);margin:0}
@@ -166,6 +186,7 @@ body.intro .wrap{visibility:hidden}
     </div>
     <div class="menu" id="menu" hidden>
       <button class="btn" id="bHome">Menú principal</button>
+      <button class="btn" id="bHist">Historial</button>
       <h2>Opciones de juego</h2>
       <label class="tog"><input type="checkbox" id="ext" checked> Operaciones extendidas</label>
       <label class="tog"><input type="checkbox" id="neg"> Permitir números negativos</label>
@@ -205,6 +226,7 @@ body.intro .wrap{visibility:hidden}
       <button class="btn" id="goPlay"><span class="tri" aria-hidden="true"></span>Jugar</button>
       <button class="btn" id="goRules">Reglas</button>
       <button class="btn" id="goOpts">Opciones</button>
+      <button class="btn" id="goHist">Historial</button>
     </div>
     <div class="tpanel" id="pRules" hidden>
       <h2>Reglas</h2>
@@ -233,6 +255,14 @@ body.intro .wrap{visibility:hidden}
       <p>Suma, resta, multiplicación y división siempre están. Las extendidas agregan potencia, raíz, logaritmo, módulo, mcm, mcd, permutaciones y combinaciones.</p>
       <label class="tog"><input type="checkbox" id="neg2"> Permitir números negativos</label>
       <p>Apagado, la resta siempre es la carta mayor menos la menor.</p>
+      <button class="btn" data-back>← Volver</button>
+    </div>
+    <div class="tpanel" id="pHist" hidden>
+      <h2>Historial</h2>
+      <div class="hsum" id="hSum"></div>
+      <div class="hlist" id="hList"></div>
+      <p style="font-size:13px">Se guarda solo en este navegador.</p>
+      <button class="btn" id="hClear">Borrar historial</button>
       <button class="btn" data-back>← Volver</button>
     </div>
   </div>
@@ -388,6 +418,7 @@ function win(){
   if(t<10&&!S.usedHelp)eggs.push('Logro secreto: ¡relámpago! Menos de 10 segundos.');
   if(S.streak===5)eggs.push('Logro secreto: racha de 5 sin ayudas.');
   if(S.solved===24){document.body.classList.add('gold');rain(70)}else if(eggs.length)rain(24);
+  record('win',t,S.items[0].e);
   setTimeout(()=>rest(true,S.items[0].e,S.hist.slice(),'En '+Math.floor(t/60)+':'+String(t%60).padStart(2,'0'),eggs),900);
 }
 function rest(won,expr,steps,sub,eggs=[]){
@@ -410,6 +441,20 @@ function mini(it){
   const[sym,red]=SUITS[it.card.s],r=it.card.r;
   return `<span class="mc${red?' red':''}"><b>${RANK(r)}</b><i>${sym}</i>${r===1||r>10?`<small>=${fmt(it.v)}</small>`:''}</span>`;
 }
+const HKEY='juego24-historial';
+const hLoad=()=>{try{const h=JSON.parse(localStorage.getItem(HKEY));return Array.isArray(h)?h:[]}catch(e){return []}};
+function record(res,secs,expr){
+  const h=hLoad();h.unshift({t:Date.now(),res,secs,expr,cards:S.hand.map(c=>[c.r,c.s])});
+  try{localStorage.setItem(HKEY,JSON.stringify(h.slice(0,200)))}catch(e){}
+}
+const mmss=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+function renderHist(){
+  const h=hLoad(),w=h.filter(x=>x.res==='win'),bestT=w.length?Math.min(...w.map(x=>x.secs)):null;
+  $('hSum').innerHTML=[[h.length,'jugadas'],[w.length,'ganadas'],[h.length?Math.round(100*w.length/h.length)+'%':'–','victorias'],[bestT===null?'–':mmss(bestT),'mejor tiempo']].map(([b,s])=>`<div><b>${esc(b)}</b><small>${s}</small></div>`).join('');
+  const LBL={win:'Ganada',lose:'Rendida',none:'Sin solución'};
+  $('hList').innerHTML=h.length?h.map(x=>`<div class="hrow"><div class="htop"><span class="badge ${esc(x.res)}">${LBL[x.res]||''}</span><span>${esc(new Date(x.t).toLocaleString('es-CO',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}))}</span><span class="tm">${mmss(+x.secs||0)}</span></div><div class="hcards">${(x.cards||[]).map(([r,s])=>mini({card:{r:+r,s:+s},v:F(Math.min(+r,10))})).join('')}</div>${x.expr?`<div class="hexpr">${x.res==='win'?'Tu solución':'Se podía'}: ${esc(x.expr)} = 24</div>`:''}</div>`).join(''):'<div class="hempty">Todavía no has jugado ninguna partida.</div>';
+  $('hClear').textContent='Borrar historial';$('hClear').dataset.sure='';
+}
 function endRest(){clearInterval(restTimer);$('rest').hidden=true;S.resting=false;deal()}
 function rain(n){
   const R=$('rain');let s=Date.now()%2147483647||7;const rnd=()=>(s=s*16807%2147483647)/2147483647;
@@ -422,6 +467,7 @@ $('bNew').onclick=()=>{
   if(S.done)return;
   const s=best(handItems());
   if(s)S.streak=0;
+  record(s?'lose':'none',Math.round((Date.now()-S.start)/1000),s?s.expr:'');
   rest(false,s?s.expr+' = 24':'Esta mano no tenía solución.',s?s.objs:[],s?'Nueva mano en 10 segundos':'No pierdes la racha.');
 };
 $('bMore').onclick=()=>{
@@ -453,7 +499,10 @@ const setExt=v=>{S.ext=v;$('ext').checked=$('ext2').checked=v;render()};
 const setNeg=v=>{S.neg=v;$('neg').checked=$('neg2').checked=v;render()};
 $('ext').onchange=e=>setExt(e.target.checked);$('ext2').onchange=e=>setExt(e.target.checked);
 $('neg').onchange=e=>{setNeg(e.target.checked);say(S.neg?'Ahora se permiten números negativos.':'Negativos apagados.')};$('neg2').onchange=e=>setNeg(e.target.checked);
-const showPanel=id=>{$('tBtns').hidden=!!id;$('pRules').hidden=id!=='pRules';$('pOpts').hidden=id!=='pOpts'};
+const showPanel=id=>{$('tBtns').hidden=!!id;$('tHome').classList.toggle('open',!!id);$('pRules').hidden=id!=='pRules';$('pOpts').hidden=id!=='pOpts';$('pHist').hidden=id!=='pHist';if(id==='pHist')renderHist()};
+$('goHist').onclick=()=>showPanel('pHist');
+$('hClear').onclick=()=>{const b=$('hClear');if(!b.dataset.sure){b.dataset.sure='1';b.textContent='¿Seguro? Toca otra vez para borrar';return}try{localStorage.removeItem(HKEY)}catch(e){}renderHist()};
+$('bHist').onclick=()=>{$('bHome').click();showPanel('pHist')};
 $('goRules').onclick=()=>showPanel('pRules');$('goOpts').onclick=()=>showPanel('pOpts');
 document.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>showPanel(null));
 $('goPlay').onclick=()=>{$('title').hidden=true;document.body.classList.remove('intro');S.resting=false;deal()};
