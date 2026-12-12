@@ -130,6 +130,15 @@ body.intro .wrap{visibility:hidden}
 #goRules{background:var(--blue)}
 #goOpts{background:var(--red)}
 #goHist{background:#9b5de5}
+#goMulti{background:#ff8f1f;color:var(--edge)}
+.sapo{font:700 clamp(56px,16vw,84px)/1 'Pixelify Sans',monospace;color:var(--green);text-align:center;text-shadow:5px 5px 0 var(--edge);animation:wob 1s ease-in-out infinite}
+.soon{text-align:center;color:var(--txt)!important}
+.ideas li b{color:var(--txt)}
+.monster{display:flex;gap:14px;align-items:center;background:var(--panel2);border:3px dashed var(--gold);border-radius:12px;padding:12px}
+.can{flex:none;width:46px;height:84px;border-radius:8px 8px 6px 6px;background:linear-gradient(90deg,#cfd6d8,#fff 40%,#e6ecee 70%,#aeb6b9);border:3px solid var(--edge);position:relative;box-shadow:0 4px 0 var(--edge)}
+.can::before{content:"";position:absolute;left:4px;right:4px;top:6px;height:5px;background:#9aa3a6;border-radius:3px}
+.can b{position:absolute;inset:0;display:grid;place-items:center;font:700 15px 'Num24',monospace;color:var(--edge);writing-mode:vertical-rl}
+.monster p{margin:0;color:var(--txt)!important;font-size:17px}
 #tHome.open .deco,#tHome.open .tag2{display:none}
 #tHome.open .big{font-size:56px;padding:2px 16px 8px;box-shadow:0 6px 0 var(--edge);text-shadow:4px 4px 0 var(--edge)}
 .hsum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
@@ -226,6 +235,7 @@ body.intro .wrap{visibility:hidden}
       <button class="btn" id="goPlay"><span class="tri" aria-hidden="true"></span>Jugar</button>
       <button class="btn" id="goRules">Reglas</button>
       <button class="btn" id="goOpts">Opciones</button>
+      <button class="btn" id="goMulti">Multijugador</button>
       <button class="btn" id="goHist">Historial</button>
     </div>
     <div class="tpanel" id="pRules" hidden>
@@ -255,6 +265,20 @@ body.intro .wrap{visibility:hidden}
       <p>Suma, resta, multiplicación y división siempre están. Las extendidas agregan potencia, raíz, logaritmo, módulo, mcm, mcd, permutaciones y combinaciones.</p>
       <label class="tog"><input type="checkbox" id="neg2"> Permitir números negativos</label>
       <p>Apagado, la resta siempre es la carta mayor menos la menor.</p>
+      <button class="btn" data-back>← Volver</button>
+    </div>
+    <div class="tpanel" id="pMulti" hidden>
+      <h2>Multijugador</h2>
+      <div class="sapo">¡SAPO!</div>
+      <p class="soon">Todavía no existe. Pero estas son las ideas que vienen:</p>
+      <ul class="ideas">
+        <li><b>Duelo en vivo:</b> los dos reciben la misma mano y el primero que llegue a 24 gana la ronda.</li>
+        <li><b>Pásalo:</b> en un solo celular, por turnos, cada uno con 60 segundos por mano.</li>
+        <li><b>Reto del día:</b> todo el mundo recibe las mismas cartas y se comparan los tiempos en una tabla.</li>
+        <li><b>Sala con código:</b> creas una sala, compartes el código y juegan al mejor de 5.</li>
+        <li><b>Robo de cartas:</b> si tu rival pide carta, a ti te toca la misma y gana el que la use mejor.</li>
+      </ul>
+      <div class="monster"><div class="can" aria-hidden="true"><b>24</b></div><p>Denle a Juan Esteban una Monster blanca para que continúe desarrollando.</p></div>
       <button class="btn" data-back>← Volver</button>
     </div>
     <div class="tpanel" id="pHist" hidden>
@@ -499,8 +523,9 @@ const setExt=v=>{S.ext=v;$('ext').checked=$('ext2').checked=v;render()};
 const setNeg=v=>{S.neg=v;$('neg').checked=$('neg2').checked=v;render()};
 $('ext').onchange=e=>setExt(e.target.checked);$('ext2').onchange=e=>setExt(e.target.checked);
 $('neg').onchange=e=>{setNeg(e.target.checked);say(S.neg?'Ahora se permiten números negativos.':'Negativos apagados.')};$('neg2').onchange=e=>setNeg(e.target.checked);
-const showPanel=id=>{$('tBtns').hidden=!!id;$('tHome').classList.toggle('open',!!id);$('pRules').hidden=id!=='pRules';$('pOpts').hidden=id!=='pOpts';$('pHist').hidden=id!=='pHist';if(id==='pHist')renderHist()};
+const showPanel=id=>{$('tBtns').hidden=!!id;$('tHome').classList.toggle('open',!!id);$('pRules').hidden=id!=='pRules';$('pOpts').hidden=id!=='pOpts';$('pHist').hidden=id!=='pHist';$('pMulti').hidden=id!=='pMulti';if(id==='pHist')renderHist()};
 $('goHist').onclick=()=>showPanel('pHist');
+$('goMulti').onclick=()=>showPanel('pMulti');
 $('hClear').onclick=()=>{const b=$('hClear');if(!b.dataset.sure){b.dataset.sure='1';b.textContent='¿Seguro? Toca otra vez para borrar';return}try{localStorage.removeItem(HKEY)}catch(e){}renderHist()};
 $('bHist').onclick=()=>{$('bHome').click();showPanel('pHist')};
 $('goRules').onclick=()=>showPanel('pRules');$('goOpts').onclick=()=>showPanel('pOpts');
