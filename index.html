@@ -199,9 +199,10 @@ body.intro .wrap{visibility:hidden}
       <h2>Opciones de juego</h2>
       <label class="tog"><input type="checkbox" id="ext" checked> Operaciones extendidas</label>
       <label class="tog"><input type="checkbox" id="neg"> Permitir números negativos</label>
+      <label class="tog"><input type="checkbox" id="abs"> Permitir eliminar números con mcm y similares</label>
       <h2>Reglas</h2>
       <p>Toca dos cartas y escoge una de las operaciones que aparecen encima; el resultado solo se ve cuando la haces. Con los negativos apagados, la resta siempre es la mayor menos la menor. En las demás, cuenta primero la carta que tocaste primero, y si ese orden no se puede pero al revés sí, el juego la voltea solo. Hay que usar todas las cartas de la mesa, cada una una sola vez, hasta que quede una que valga 24.</p>
-      <p>El As vale 1 u 11 (botón debajo de la carta); J, Q y K valen 10. Solo números enteros, y ninguna jugada puede dar 0.</p>
+      <p>El As vale 1 u 11 (botón debajo de la carta); J, Q y K valen 10. Solo números enteros, y ninguna jugada puede dar 0. Las operaciones extendidas no pueden devolver uno de los dos números, como mcm(24,4) = 24 (se puede permitir en las opciones).</p>
       <p>Puedes pedir carta hasta tener 6. Si ya se podía con menos, el juego te avisa.</p>
       <p>Extendidas: potencia, raíz (8 y 3 es la raíz cúbica de 8), logaritmo (100 y 10 es el logaritmo de 100 en base 10, que da 2), módulo, mcm, mcd, permutaciones P(n,r) y combinaciones C(n,r).</p>
       <p>Hay logros secretos escondidos en tus victorias.</p>
@@ -246,6 +247,7 @@ body.intro .wrap{visibility:hidden}
         <li>Hay que usar todas las cartas de la mesa, cada una una sola vez, hasta que quede una que valga 24.</li>
         <li>El As vale 1 u 11 (tú escoges). J, Q y K valen 10.</li>
         <li>Solo números enteros, y ninguna operación puede dar 0.</li>
+        <li>Ninguna operación extendida puede servir solo para botar una carta: mcm(24,4) da 24 y el 4 desaparece, así que no vale. Esto se puede permitir en Opciones.</li>
         <li>Si con las cartas no se puede, pide otra carta, hasta tener 6. Si ya se podía con menos, el juego te avisa.</li>
         <li>Entre partida y partida hay 10 segundos de descanso con la solución. Y hay logros secretos escondidos en tus victorias.</li>
       </ul>
@@ -265,6 +267,8 @@ body.intro .wrap{visibility:hidden}
       <p>Suma, resta, multiplicación y división siempre están. Las extendidas agregan potencia, raíz, logaritmo, módulo, mcm, mcd, permutaciones y combinaciones.</p>
       <label class="tog"><input type="checkbox" id="neg2"> Permitir números negativos</label>
       <p>Apagado, la resta siempre es la carta mayor menos la menor.</p>
+      <label class="tog"><input type="checkbox" id="abs2"> Permitir eliminar números con mcm y similares</label>
+      <p>Apagado, no vale una operación extendida que devuelva uno de los dos números, como mcm(24,4) = 24, que solo bota el 4. La suma, la resta, la multiplicación y la división no cambian.</p>
       <button class="btn" data-back>← Volver</button>
     </div>
     <div class="tpanel" id="pMulti" hidden>
@@ -322,6 +326,8 @@ const COMM=['+','*','mcm','mcd'];
 const SYM={'+':'+','-':'−','*':'×','/':'÷','^':'^','root':'√','log':'log','mod':'mod','mcm':'mcm','mcd':'mcd','P':'P','C':'C'};
 const opList=ext=>Object.keys(OPS).filter(k=>ext||!OPS[k].ext);
 const paren=(e,k)=>(['+','-','*','/','^','mod','root'].includes(k)&&!/^\d+$/.test(e))?'('+e+')':e;
+const same=(x,y)=>x.n===y.n&&x.d===y.d;
+const absorbs=(k,a,b,r)=>!S.absorb&&OPS[k].ext&&(same(r,a)||same(r,b));
 const ok=r=>r&&r.d===1&&r.n!==0&&(S.neg||r.n>0);
 
 function solve(items,ext,memo=new Map()){
@@ -333,7 +339,7 @@ function solve(items,ext,memo=new Map()){
     const A=items[i],B=items[j],rest=items.filter((_,k)=>k!==i&&k!==j);
     for(const k of opList(ext)){
       if(COMM.includes(k)&&i>j)continue;
-      const r=OPS[k].f(A.v,B.v);if(!ok(r))continue;
+      const r=OPS[k].f(A.v,B.v);if(!ok(r)||absorbs(k,A.v,B.v,r))continue;
       const sub=solve([...rest,{v:r,e:OPS[k].s(paren(A.e,k),paren(B.e,k))}],ext,memo);
       if(sub)return{expr:sub.expr,steps:[OPS[k].s(fmt(A.v),fmt(B.v))+' = '+fmt(r),...sub.steps],objs:[{X:A,Y:B,k,r},...sub.objs]};
     }
@@ -422,6 +428,7 @@ $('plays').addEventListener('click',e=>{
   if(r.d!==1){say('No, querido: solo números enteros. '+fmt(X.v)+' entre '+fmt(Y.v)+' no da exacto.','bad');return}
   if(r.n===0){say('No vale sacar 0: sería botar dos cartas por nada.','bad');return}
   if(!S.neg&&r.n<0){say('Eso da negativo. Los negativos están apagados (menú ☰).','bad');return}
+  if(absorbs(k,X.v,Y.v,r)){const gone=same(r,X.v)?Y:X;say('No vale: '+OPS[k].s(fmt(X.v),fmt(Y.v))+' da '+fmt(r)+', eso solo bota el '+fmt(gone.v)+'. Se puede permitir en Opciones.','bad');return}
   const lbl=OPS[k].s(fmt(X.v),fmt(Y.v))+' = '+fmt(r);
   S.hist.push({items:S.items.map(x=>({...x})),txt:lbl,X:{...X},Y:{...Y},k,r});
   S.items=S.items.filter(x=>x!==X&&x!==Y);
@@ -520,6 +527,8 @@ mb.onclick=e=>{e.stopPropagation();setMenu(menu.hidden)};
 document.addEventListener('click',e=>{if(!menu.hidden&&!menu.contains(e.target))setMenu(false)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')setMenu(false);if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!S.done&&!S.resting){e.preventDefault();$('bUndo').click()}});
 const setExt=v=>{S.ext=v;$('ext').checked=$('ext2').checked=v;render()};
+const setAbs=v=>{S.absorb=v;$('abs').checked=$('abs2').checked=v;render()};
+$('abs').onchange=e=>setAbs(e.target.checked);$('abs2').onchange=e=>setAbs(e.target.checked);
 const setNeg=v=>{S.neg=v;$('neg').checked=$('neg2').checked=v;render()};
 $('ext').onchange=e=>setExt(e.target.checked);$('ext2').onchange=e=>setExt(e.target.checked);
 $('neg').onchange=e=>{setNeg(e.target.checked);say(S.neg?'Ahora se permiten números negativos.':'Negativos apagados.')};$('neg2').onchange=e=>setNeg(e.target.checked);
