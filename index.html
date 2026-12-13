@@ -246,6 +246,7 @@ body.intro .wrap{visibility:hidden}
         <li>Tienes que llegar a 24 combinando las cartas con operaciones binarias: tomas dos cartas, haces una operación y quedan convertidas en una sola carta con el resultado.</li>
         <li>Hay que usar todas las cartas de la mesa, cada una una sola vez, hasta que quede una que valga 24.</li>
         <li>El As vale 1 u 11 (tú escoges). J, Q y K valen 10.</li>
+        <li>En el módulo siempre va el número mayor primero: con un 10 y un 3 es 10 mod 3 = 1, sin importar cuál toques primero.</li>
         <li>Solo números enteros, y ninguna operación puede dar 0.</li>
         <li>Ninguna operación extendida puede servir solo para botar una carta: mcm(24,4) da 24 y el 4 desaparece, así que no vale. Esto se puede permitir en Opciones.</li>
         <li>Si con las cartas no se puede, pide otra carta, hasta tener 6. Si ya se podía con menos, el juego te avisa.</li>
@@ -266,7 +267,7 @@ body.intro .wrap{visibility:hidden}
       <label class="tog"><input type="checkbox" id="ext2" checked> Operaciones extendidas</label>
       <p>Suma, resta, multiplicación y división siempre están. Las extendidas agregan potencia, raíz, logaritmo, módulo, mcm, mcd, permutaciones y combinaciones.</p>
       <label class="tog"><input type="checkbox" id="neg2"> Permitir números negativos</label>
-      <p>Apagado, la resta siempre es la carta mayor menos la menor.</p>
+      <p>Apagado, la resta siempre es la carta mayor menos la menor. El módulo siempre es el número mayor mod el menor.</p>
       <label class="tog"><input type="checkbox" id="abs2"> Permitir eliminar números con mcm y similares</label>
       <p>Apagado, no vale una operación extendida que devuelva uno de los dos números, como mcm(24,4) = 24, que solo bota el 4. La suma, la resta, la multiplicación y la división no cambian.</p>
       <button class="btn" data-back>← Volver</button>
@@ -421,8 +422,9 @@ $('plays').addEventListener('click',e=>{
   const b=e.target.closest('[data-k]');if(!b||S.done||S.pick.length<2)return;
   const [A,B]=S.pick.map(id=>S.items.find(x=>x.id===id)),k=b.dataset.k;
   let X=A,Y=B;
-  if(k==='-'&&!S.neg){if(A.v.n*B.v.d<B.v.n*A.v.d){X=B;Y=A}}
-  else if(!COMM.includes(k)&&!ok(OPS[k].f(A.v,B.v))&&ok(OPS[k].f(B.v,A.v))){X=B;Y=A}
+  const good=(P,Q)=>{const t=OPS[k].f(P.v,Q.v);return ok(t)&&!absorbs(k,P.v,Q.v,t)};
+  if((k==='-'&&!S.neg)||k==='mod'){if(A.v.n*B.v.d<B.v.n*A.v.d){X=B;Y=A}}
+  else if(!COMM.includes(k)&&!good(A,B)&&good(B,A)){X=B;Y=A}
   const r=OPS[k].f(X.v,Y.v);
   if(!r){say(k==='root'?'No, querido: solo números enteros. Esa raíz no da exacta.':k==='log'?'No, querido: solo números enteros. Ese logaritmo no da exacto.':'Esa operación no se puede con esos números.','bad');return}
   if(r.d!==1){say('No, querido: solo números enteros. '+fmt(X.v)+' entre '+fmt(Y.v)+' no da exacto.','bad');return}
