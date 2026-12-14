@@ -166,7 +166,12 @@ body.intro .wrap{visibility:hidden}
 .loadbar{width:min(320px,80vw);height:22px;background:var(--panel);border:3px solid var(--edge);border-radius:10px;overflow:hidden;box-shadow:0 5px 0 var(--edge)}
 .loadbar div{height:100%;background:repeating-linear-gradient(90deg,var(--gold) 0 14px,#ff8f1f 14px 28px);transform-origin:left;animation:loadf 1.8s steps(12) forwards}
 @keyframes loadf{from{transform:scaleX(0)}}
-.rain{position:fixed;inset:0;pointer-events:none;z-index:61;overflow:hidden}
+.rain{position:fixed;inset:0;pointer-events:none;z-index:76;overflow:hidden}
+.congrats{position:fixed;inset:0;z-index:75;display:grid;place-items:center;background:#0b1213dd;padding:20px;cursor:pointer}
+.congrats .box{width:min(520px,100%);text-align:center;background:var(--gold);color:var(--edge);border:5px solid var(--edge);border-radius:18px;box-shadow:0 12px 0 var(--edge);padding:26px 20px;animation:pop .5s cubic-bezier(.3,1.6,.5,1)}
+.congrats h2{margin:0;overflow-wrap:anywhere;font:700 clamp(28px,8vw,60px)/1 'Num24','Pixelify Sans',monospace;color:#fff;text-shadow:4px 4px 0 var(--edge);animation:wob 1s ease-in-out infinite}
+.congrats .formula{margin:16px auto;white-space:nowrap;max-width:100%;background:var(--card);border:3px solid var(--edge);border-radius:10px;padding:12px;font:700 clamp(22px,6vw,34px)/1.2 'Num24','Pixelify Sans',monospace;display:inline-block}
+.congrats p{margin:0 0 16px;font-size:18px;font-weight:700}
 .rain span{position:absolute;top:-60px;font:700 40px 'Num24','Pixelify Sans',monospace;animation:fall linear forwards}
 @keyframes fall{to{transform:translateY(115vh) rotate(540deg)}}
 @media(max-width:600px){
@@ -297,6 +302,7 @@ body.intro .wrap{visibility:hidden}
   </div>
 </div>
 <div class="rest" id="rest" hidden></div>
+<div class="congrats" id="congrats" hidden><div class="box" role="dialog" aria-label="Logro secreto"><h2>¡FELICITACIONES!</h2><div class="formula">2^10 mod 100 = 24</div><p>Logro secreto: el 24 de los programadores. 1024 bytes son un kilobyte, y sus últimas dos cifras son 24.</p><button class="btn main" id="congratsOk">¡Gracias!</button></div></div>
 <div class="rain" id="rain"></div>
 
 <script>
@@ -374,6 +380,7 @@ function deal(){
   S.start=Date.now();S.usedHelp=false;resetHand();
 }
 function resetHand(){
+  S.geek=false;
   S.items=S.hand.map((c,i)=>({id:++uid,slot:i,v:F(val(c)),card:c}));
   S.hist=[];S.pick=[];S.done=false;say('Toca dos cartas.');render();
 }
@@ -436,6 +443,7 @@ $('plays').addEventListener('click',e=>{
   S.items=S.items.filter(x=>x!==X&&x!==Y);
   S.items.push({id:++uid,slot:Math.min(X.slot,Y.slot),v:r,lbl:OPS[k].s(fmt(X.v),fmt(Y.v)),e:OPS[k].s(paren(ex(X),k),paren(ex(Y),k))});
   S.pick=[];
+  if(k==='mod'&&X.v.n===1024&&X.v.d===1&&Y.v.n===100&&Y.v.d===1){S.geek=true;$('congrats').hidden=false;rain(60)}
   if(S.items.length===1){
     if(r.n===24){win();return}
     say('Te dio '+fmt(r)+', no 24. Deshaz o reinicia.','bad');
@@ -450,6 +458,7 @@ function win(){
   if(EGGS[S.solved])eggs.push(EGGS[S.solved]);
   if(t<10&&!S.usedHelp)eggs.push('Logro secreto: ¡relámpago! Menos de 10 segundos.');
   if(S.streak===5)eggs.push('Logro secreto: racha de 5 sin ayudas.');
+  if(S.geek)eggs.push('Logro secreto: 2^10 mod 100 = 24. ¡Felicitaciones!');
   if(S.solved===24){document.body.classList.add('gold');rain(70)}else if(eggs.length)rain(24);
   record('win',t,S.items[0].e);
   setTimeout(()=>rest(true,S.items[0].e,S.hist.slice(),'En '+Math.floor(t/60)+':'+String(t%60).padStart(2,'0'),eggs),900);
@@ -523,6 +532,7 @@ $('bHint').onclick=()=>{
   }
   else say('Pista: prueba '+s.steps[0]);
 };
+$('congrats').onclick=()=>{$('congrats').hidden=true};
 const menu=$('menu'),mb=$('menuBtn');
 const setMenu=o=>{menu.hidden=!o;mb.setAttribute('aria-expanded',o)};
 mb.onclick=e=>{e.stopPropagation();setMenu(menu.hidden)};
